@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'report-sample' 'self' 'unsafe-eval' 'unsafe-inline' blob: https://www.youtube.com/game_api/v0 https://www.youtube.com/game_api/v0/ https://www.youtube.com/game_api/v1 https://www.youtube.com/game_api/v1/; object-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' blob: data:; sandbox allow-pointer-lock allow-same-origin allow-scripts; base-uri 'self'; manifest-src 'self'; worker-src 'self' blob:">
+    <title>SHOW - Card Game</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        #name-input {
+            background: rgba(20, 20, 60, 0.9);
+            color: #ffffff;
+            border: 2px solid #6c5ce7;
+            padding: 14px 24px;
+            font-size: 20px;
+            font-family: 'Arial Black', Arial, sans-serif;
+            text-align: center;
+            width: 75vw;
+            max-width: 300px;
+            min-width: 200px;
+            border-radius: 14px;
+            outline: none;
+            box-sizing: border-box;
+            caret-color: #FFD700;
+            display: none;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+        }
+        #name-input::placeholder {
+            color: #555588;
+        }
+        #name-input:focus {
+            border-color: #FFD700;
+        }
+    </style>
+</head>
+<body>
+    <input type="text" id="name-input" placeholder="Type your name" maxlength="10" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <div id="game-container"></div>
+    <script src="https://www.youtube.com/game_api/v0/iframe_api.js"></script>
+    <script src="js/phaser.min.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>
