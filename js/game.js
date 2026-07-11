@@ -37,45 +37,69 @@
         const osc = ctx.createOscillator(), gain = ctx.createGain();
         osc.type = type || 'sine';
         osc.frequency.setValueAtTime(freq, ctx.currentTime);
-        gain.gain.setValueAtTime(vol || 0.15, ctx.currentTime);
+        gain.gain.setValueAtTime(vol || 0.2, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
         osc.connect(gain); gain.connect(ctx.destination);
         osc.start(ctx.currentTime); osc.stop(ctx.currentTime + dur);
     }
-    function sfxClick() { playTone(800, 0.08, 'sine', 0.12); }
-    function sfxCardPass() { playTone(440, 0.12, 'triangle', 0.1); setTimeout(() => playTone(660, 0.1, 'triangle', 0.08), 60); }
-    function sfxShow() { playTone(523, 0.15, 'square', 0.1); setTimeout(() => playTone(659, 0.15, 'square', 0.1), 120); setTimeout(() => playTone(784, 0.2, 'square', 0.12), 240); }
+    function sfxClick() { playTone(800, 0.08, 'sine', 0.18); }
+    function sfxCardPass() { playTone(440, 0.12, 'triangle', 0.15); setTimeout(() => playTone(660, 0.1, 'triangle', 0.12), 60); }
+    function sfxShow() { playTone(523, 0.15, 'square', 0.15); setTimeout(() => playTone(659, 0.15, 'square', 0.15), 120); setTimeout(() => playTone(784, 0.2, 'square', 0.18), 240); }
     function sfxWin() {
-        [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => playTone(f, 0.25, 'square', 0.1), i * 150));
+        [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => playTone(f, 0.25, 'square', 0.15), i * 150));
     }
-    function sfxBluff() { playTone(200, 0.3, 'sawtooth', 0.1); }
+    function sfxBluff() { playTone(200, 0.3, 'sawtooth', 0.15); }
 
     // ── Background music ──
     let bgMusicInterval = null;
     let bgMusicMuted = false;
-    const MUSIC_NOTES = [262, 294, 330, 349, 392, 349, 330, 294, 262, 330, 392, 440, 392, 330, 294, 262];
+    const MELODY = [
+        { f: 262, d: 0.22 }, { f: 330, d: 0.22 }, { f: 392, d: 0.22 }, { f: 330, d: 0.22 },
+        { f: 262, d: 0.22 }, { f: 330, d: 0.22 }, { f: 392, d: 0.35 }, { f: 440, d: 0.35 },
+        { f: 392, d: 0.22 }, { f: 330, d: 0.22 }, { f: 262, d: 0.22 }, { f: 294, d: 0.22 },
+        { f: 330, d: 0.22 }, { f: 349, d: 0.22 }, { f: 330, d: 0.35 }, { f: 294, d: 0.35 },
+        { f: 523, d: 0.3 }, { f: 440, d: 0.2 }, { f: 392, d: 0.3 }, { f: 330, d: 0.2 },
+        { f: 262, d: 0.3 }, { f: 330, d: 0.2 }, { f: 392, d: 0.3 }, { f: 262, d: 0.4 }
+    ];
     let musicNoteIdx = 0;
+    let nextNoteTime = 0;
+    let musicTimer = null;
     function startBgMusic() {
         if (bgMusicInterval) return;
         musicNoteIdx = 0;
         resumeAudio();
-        bgMusicInterval = setInterval(() => {
-            if (bgMusicMuted) return;
-            const ctx = getAudioCtx(); if (!ctx) return;
-            if (ctx.state === 'suspended') { resumeAudio(); return; }
-            if (!SDK.audioEnabled) return;
-            const freq = MUSIC_NOTES[musicNoteIdx % MUSIC_NOTES.length];
-            const osc = ctx.createOscillator(), gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, ctx.currentTime);
-            gain.gain.setValueAtTime(0.1, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
-            osc.connect(gain); gain.connect(ctx.destination);
-            osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.4);
+        const ctx = getAudioCtx(); if (!ctx) return;
+        nextNoteTime = ctx.currentTime;
+        function scheduleNote() {
+            if (bgMusicMuted) { musicTimer = setTimeout(scheduleNote, 100); return; }
+            const c = getAudioCtx(); if (!c) return;
+            if (c.state === 'suspended') { resumeAudio(); musicTimer = setTimeout(scheduleNote, 200); return; }
+            if (!SDK.audioEnabled) { musicTimer = setTimeout(scheduleNote, 200); return; }
+            const note = MELODY[musicNoteIdx % MELODY.length];
+            const now = c.currentTime;
+            if (now < nextNoteTime) { musicTimer = setTimeout(scheduleNote, (nextNoteTime - now) * 1000); return; }
+            const osc1 = c.createOscillator(), gain1 = c.createGain();
+            osc1.type = 'triangle';
+            osc1.frequency.setValueAtTime(note.f, now);
+            gain1.gain.setValueAtTime(0.18, now);
+            gain1.gain.exponentialRampToValueAtTime(0.001, now + note.d);
+            osc1.connect(gain1); gain1.connect(c.destination);
+            osc1.start(now); osc1.stop(now + note.d);
+            const osc2 = c.createOscillator(), gain2 = c.createGain();
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(note.f * 0.5, now);
+            gain2.gain.setValueAtTime(0.06, now);
+            gain2.gain.exponentialRampToValueAtTime(0.001, now + note.d * 1.2);
+            osc2.connect(gain2); gain2.connect(c.destination);
+            osc2.start(now); osc2.stop(now + note.d * 1.2);
+            nextNoteTime = now + note.d;
             musicNoteIdx++;
-        }, 450);
+            musicTimer = setTimeout(scheduleNote, 50);
+        }
+        bgMusicInterval = true;
+        scheduleNote();
     }
-    function stopBgMusic() { if (bgMusicInterval) { clearInterval(bgMusicInterval); bgMusicInterval = null; } }
+    function stopBgMusic() { if (bgMusicInterval) { bgMusicInterval = null; if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; } } }
     function toggleMute() {
         bgMusicMuted = !bgMusicMuted;
         return bgMusicMuted;
