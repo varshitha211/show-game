@@ -58,16 +58,17 @@
     function startBgMusic() {
         if (bgMusicInterval) return;
         musicNoteIdx = 0;
+        resumeAudio();
         bgMusicInterval = setInterval(() => {
             if (bgMusicMuted) return;
             const ctx = getAudioCtx(); if (!ctx) return;
-            if (ctx.state === 'suspended') { ctx.resume().catch(() => {}); return; }
+            if (ctx.state === 'suspended') { resumeAudio(); return; }
             if (!SDK.audioEnabled) return;
             const freq = MUSIC_NOTES[musicNoteIdx % MUSIC_NOTES.length];
             const osc = ctx.createOscillator(), gain = ctx.createGain();
             osc.type = 'sine';
             osc.frequency.setValueAtTime(freq, ctx.currentTime);
-            gain.gain.setValueAtTime(0.06, ctx.currentTime);
+            gain.gain.setValueAtTime(0.1, ctx.currentTime);
             gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
             osc.connect(gain); gain.connect(ctx.destination);
             osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.4);
@@ -543,7 +544,7 @@
             this.input.keyboard.on('keydown-ESC', () => { if (!this.gameOver) this.showPause(); });
 
             this.time.delayedCall(800, () => this.startTurn());
-            this.input.on('pointerdown', this.onTap, this);
+            this.input.on('pointerdown', (p) => { resumeAudio(); this.onTap(p); }, this);
 
             SDK.onPause(() => {
                 this.isPaused = true;
@@ -960,6 +961,6 @@
     }
     setTimeout(resizeGame, 300);
     setTimeout(resizeGame, 1000);
-    document.addEventListener('pointerdown', () => { resumeAudio(); }, { once: true });
+    document.addEventListener('pointerdown', () => { resumeAudio(); });
     document.addEventListener('keydown', () => { resumeAudio(); }, { once: true });
 })();
