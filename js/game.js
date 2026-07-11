@@ -949,7 +949,17 @@
         render: { antialias: true, pixelArt: false }
     };
     gameInstance = new Phaser.Game(config);
-    window.addEventListener('resize', () => { W = window.innerWidth; H = window.innerHeight; if (gameInstance) gameInstance.scale.resize(W, H); });
+    function resizeGame() {
+        const w = window.innerWidth, h = window.innerHeight;
+        W = w; H = h;
+        if (gameInstance) gameInstance.scale.resize(w, h);
+    }
+    window.addEventListener('resize', resizeGame);
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', resizeGame);
+    }
+    setTimeout(resizeGame, 300);
+    setTimeout(resizeGame, 1000);
     document.addEventListener('pointerdown', () => { resumeAudio(); }, { once: true });
     document.addEventListener('keydown', () => { resumeAudio(); }, { once: true });
 })();
